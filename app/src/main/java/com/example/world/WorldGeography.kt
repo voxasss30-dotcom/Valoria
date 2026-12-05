@@ -20,9 +20,9 @@ object WorldGeography {
             id = "slot_spawn_glade",
             centerX = 0.0,
             centerZ = 0.0,
-            flatRadiusM = 24f,
-            blendRadiusM = 120f,
-            targetElevationM = 14.0f,
+            flatRadiusM = 5f,
+            blendRadiusM = 24f,
+            targetElevationM = 16.0f,
             shape = ZoneShape.FLAT_TERRACE,
         ),
         TerrainZoneSlot(
@@ -98,30 +98,30 @@ object WorldGeography {
         val widthM: Float,
     )
 
-    // Multi-waypoint winding trail corridors curving naturally around ridges & riverbanks
+    // Multi-waypoint winding trail corridors starting cleanly beyond the emerald spawn glade
     private val trailNetwork: List<TrailSegment> = listOf(
-        TrailSegment(0.0, 0.0, 75.0, 310.0, 6.2f),
-        TrailSegment(75.0, 310.0, 185.0, 620.0, 6.5f),
-        TrailSegment(185.0, 620.0, 240.0, 920.0, 6.5f),
-        TrailSegment(0.0, 0.0, -35.0, -340.0, 6.5f),
-        TrailSegment(-35.0, -340.0, 85.0, -760.0, 6.8f),
-        TrailSegment(85.0, -760.0, 40.0, -1_120.0, 6.8f),
-        TrailSegment(40.0, -1_120.0, 180.0, -1_450.0, 7.2f),
-        TrailSegment(180.0, -1_450.0, -520.0, -1_520.0, 6.5f),
-        TrailSegment(-520.0, -1_520.0, -1_320.0, -1_690.0, 6.5f),
-        TrailSegment(-1_320.0, -1_690.0, -2_350.0, -1_610.0, 6.5f),
-        TrailSegment(-2_350.0, -1_610.0, -3_400.0, -1_800.0, 6.5f),
-        TrailSegment(0.0, 0.0, -490.0, 210.0, 6.0f),
-        TrailSegment(-490.0, 210.0, -1_120.0, 640.0, 6.2f),
-        TrailSegment(-1_120.0, 640.0, -2_100.0, 1_100.0, 6.5f),
-        TrailSegment(180.0, -1_450.0, 640.0, -2_150.0, 6.5f),
-        TrailSegment(640.0, -2_150.0, 960.0, -3_080.0, 6.2f),
-        TrailSegment(960.0, -3_080.0, 1_350.0, -3_900.0, 6.0f),
-        TrailSegment(180.0, -1_450.0, 1_420.0, -1_380.0, 6.5f),
-        TrailSegment(1_420.0, -1_380.0, 2_750.0, -1_220.0, 6.5f),
-        TrailSegment(2_750.0, -1_220.0, 4_650.0, -1_140.0, 6.2f),
-        TrailSegment(2_750.0, -1_220.0, 3_420.0, 820.0, 6.2f),
-        TrailSegment(3_420.0, 820.0, 4_100.0, 2_600.0, 6.2f),
+        TrailSegment(14.0, 42.0, 75.0, 310.0, 5.4f),
+        TrailSegment(75.0, 310.0, 185.0, 620.0, 5.8f),
+        TrailSegment(185.0, 620.0, 240.0, 920.0, 6.0f),
+        TrailSegment(12.0, -40.0, -35.0, -340.0, 5.6f),
+        TrailSegment(-35.0, -340.0, 85.0, -760.0, 6.2f),
+        TrailSegment(85.0, -760.0, 40.0, -1_120.0, 6.2f),
+        TrailSegment(40.0, -1_120.0, 180.0, -1_450.0, 6.6f),
+        TrailSegment(180.0, -1_450.0, -520.0, -1_520.0, 6.2f),
+        TrailSegment(-520.0, -1_520.0, -1_320.0, -1_690.0, 6.2f),
+        TrailSegment(-1_320.0, -1_690.0, -2_350.0, -1_610.0, 6.2f),
+        TrailSegment(-2_350.0, -1_610.0, -3_400.0, -1_800.0, 6.2f),
+        TrailSegment(-46.0, 16.0, -490.0, 210.0, 5.4f),
+        TrailSegment(-490.0, 210.0, -1_120.0, 640.0, 5.8f),
+        TrailSegment(-1_120.0, 640.0, -2_100.0, 1_100.0, 6.0f),
+        TrailSegment(180.0, -1_450.0, 640.0, -2_150.0, 6.0f),
+        TrailSegment(640.0, -2_150.0, 960.0, -3_080.0, 5.8f),
+        TrailSegment(960.0, -3_080.0, 1_350.0, -3_900.0, 5.8f),
+        TrailSegment(180.0, -1_450.0, 1_420.0, -1_380.0, 6.0f),
+        TrailSegment(1_420.0, -1_380.0, 2_750.0, -1_220.0, 6.0f),
+        TrailSegment(2_750.0, -1_220.0, 4_650.0, -1_140.0, 5.8f),
+        TrailSegment(2_750.0, -1_220.0, 3_420.0, 820.0, 5.8f),
+        TrailSegment(3_420.0, 820.0, 4_100.0, 2_600.0, 5.8f),
     )
 
     fun sampleHeight(x: Double, z: Double): Float {
@@ -139,27 +139,35 @@ object WorldGeography {
             return -14.0f
         }
 
-        // 2. Multi-scale organic rolling hills, grassy knolls, and natural valley slopes
+        // 2. Sculpted rolling RPG hills, grassy ridges, and organic valley slopes
         val warpX = TerrainMath.fbm(x * 0.00045, z * 0.00045, octaves = 2, seed = 67L) * 195.0
         val warpZ = TerrainMath.fbm(x * 0.00045 + 17.3, z * 0.00045 - 9.1, octaves = 2, seed = 79L) * 195.0
         val wx = x + warpX
         val wz = z + warpZ
 
-        val macroBase = TerrainMath.fbm(wx * 0.00016, wz * 0.00016, octaves = 4, seed = 101L)
-        val mediumHills = TerrainMath.fbm(wx * 0.00090, wz * 0.00090, octaves = 3, seed = 211L)
-        val localKnolls = TerrainMath.fbm(x * 0.0038, z * 0.0038, octaves = 2, seed = 307L)
-        val facetDetail = TerrainMath.fbm(x * 0.015, z * 0.015, octaves = 2, seed = 353L)
+        val macroBase = TerrainMath.fbm(wx * 0.00018, wz * 0.00018, octaves = 4, seed = 101L)
+        val mediumHills = TerrainMath.fbm(wx * 0.00115, wz * 0.00115, octaves = 3, seed = 211L)
+        val nearRidges = TerrainMath.ridgedFbm(wx * 0.0022 + 3.1, wz * 0.0022 - 1.7, octaves = 2, seed = 277L) - 0.35f
+        val localKnolls = TerrainMath.fbm(x * 0.0046, z * 0.0046, octaves = 2, seed = 307L)
+        val facetDetail = TerrainMath.fbm(x * 0.017, z * 0.017, octaves = 2, seed = 353L)
 
-        var height = 16.5f + macroBase * 28.0f + mediumHills * 19.0f + localKnolls * 5.2f + facetDetail * 1.45f
-        // Layered natural RPG hill terraces (keeps crisp readable contour steps without pancakes)
-        height = TerrainMath.lerp(height, TerrainMath.softTerrace(height, 9.5f, 0.34f), 0.28f)
+        // Keep immediate spawn area scenic with framing hills nearby while walkable everywhere
+        val spawnRing = TerrainMath.smoothstep(22f, 220f, sqrt((x * x + z * z).toFloat()))
+        var height = 16.0f +
+            macroBase * 30.0f +
+            mediumHills * 27.0f +
+            nearRidges * (14.0f + 16.0f * spawnRing) +
+            localKnolls * 8.2f +
+            facetDetail * 1.65f
+        // Layered natural RPG hill terraces for crisp angular low-poly contour relief
+        height = TerrainMath.lerp(height, TerrainMath.softTerrace(height, 10.5f, 0.36f), 0.28f)
 
         // 3. Towering framed RPG mountain ranges & stepped alpine foothills (strictly no snow)
-        val northRange = TerrainMath.smoothstep(-900f, -4_800f, z.toFloat())
-        val farNorthPeaks = TerrainMath.smoothstep(-3_200f, -8_500f, z.toFloat())
-        val eastEscarpment = TerrainMath.smoothstep(2_400f, 7_200f, x.toFloat()) *
+        val northRange = TerrainMath.smoothstep(-550f, -4_200f, z.toFloat())
+        val farNorthPeaks = TerrainMath.smoothstep(-2_800f, -8_200f, z.toFloat())
+        val eastEscarpment = TerrainMath.smoothstep(1_800f, 6_600f, x.toFloat()) *
             TerrainMath.smoothstep(2_600f, -3_200f, z.toFloat())
-        val westAlpineWall = TerrainMath.smoothstep(-4_200f, -9_200f, x.toFloat())
+        val westAlpineWall = TerrainMath.smoothstep(-3_200f, -8_600f, x.toFloat())
         val southHeadlands = TerrainMath.smoothstep(2_100f, 6_400f, z.toFloat()) *
             TerrainMath.smoothstep(1_300f, 3_200f, abs(x).toFloat())
 
@@ -173,7 +181,6 @@ object WorldGeography {
             val spineCrest = TerrainMath.ridgedFbm(wx * 0.00095 + 11.2, wz * 0.00095 - 5.4, octaves = 3, seed = 463L)
             val cragDetail = TerrainMath.ridgedFbm(x * 0.0021, z * 0.0021, octaves = 2, seed = 503L)
             val rawPeak = (ridge * 310.0f + spineCrest * 115.0f + cragDetail * 36.0f) * mountainMask * mountainMask
-            // Stepped rock shoulder shelf before soaring spire peaks
             val terracedPeak = TerrainMath.lerp(rawPeak, TerrainMath.softTerrace(rawPeak, 42.0f, 0.36f), 0.24f)
             height += terracedPeak
         }
@@ -291,7 +298,7 @@ object WorldGeography {
 
     /**
      * Full vertex/surface sample with slope, soft concave ambient occlusion, and
-     * clean bright-soft low-poly palette (no photo noise, no snow).
+     * saturated colorful low-poly palette (no photo noise, no snow).
      */
     fun sampleSurface(
         x: Double,
@@ -309,7 +316,7 @@ object WorldGeography {
         val dz = (hzP - hzM) / (2f * probe.toFloat())
         val slopeTan = sqrt(dx * dx + dz * dz)
 
-        // Soft multi-scale ambient occlusion for readable cliff bases, riverbeds, and valleys
+        // Multi-scale ambient occlusion for crisp valley crevices & cliff bases
         val wideProbe = max(probe * 3.0, 12.0)
         val avgNear = (hxP + hxM + hzP + hzM) * 0.25f
         val avgWide = (
@@ -319,12 +326,12 @@ object WorldGeography {
                 sampleHeight(x, z - wideProbe)
             ) * 0.25f
 
-        val concavity = max(0f, (avgNear - h) * 0.085f) + max(0f, (avgWide - h) * 0.032f)
-        val cliffShadow = TerrainMath.smoothstep(0.45f, 1.35f, slopeTan) * 0.14f
-        val ao = (1.0f - concavity - cliffShadow).coerceIn(0.66f, 1.0f)
+        val concavity = max(0f, (avgNear - h) * 0.08f) + max(0f, (avgWide - h) * 0.03f)
+        val cliffShadow = TerrainMath.smoothstep(0.45f, 1.35f, slopeTan) * 0.13f
+        val ao = (1.0f - concavity - cliffShadow).coerceIn(0.74f, 1.0f)
 
         val roadWeight = if (h > 1.2f && slopeTan < 0.65f) sampleRoadWeight(x, z) else 0f
-        val tint = TerrainMath.signedNoise2D(x * 0.018, z * 0.018, seed = 911L) * 0.030f
+        val tint = TerrainMath.signedNoise2D(x * 0.018, z * 0.018, seed = 911L) * 0.032f
 
         val kind: TerrainKind
         var r: Float
@@ -339,61 +346,66 @@ object WorldGeography {
         when {
             h < -0.30f && !inCanyonZone -> {
                 kind = TerrainKind.OCEAN
-                r = 0.86f
-                g = 0.78f
-                b = 0.58f
+                r = 0.88f
+                g = 0.77f
+                b = 0.50f
             }
             inCanyonZone && (h < 4.5f || slopeTan > 0.42f) -> {
                 kind = TerrainKind.CANYON_SLATE
                 val darkMix = TerrainMath.smoothstep(6f, -16f, h)
-                r = TerrainMath.lerp(0.56f, 0.38f, darkMix) + tint * 0.5f
-                g = TerrainMath.lerp(0.58f, 0.40f, darkMix) + tint * 0.5f
-                b = TerrainMath.lerp(0.63f, 0.46f, darkMix) + tint * 0.5f
+                r = TerrainMath.lerp(0.50f, 0.34f, darkMix) + tint * 0.5f
+                g = TerrainMath.lerp(0.52f, 0.37f, darkMix) + tint * 0.5f
+                b = TerrainMath.lerp(0.59f, 0.44f, darkMix) + tint * 0.5f
             }
             slopeTan > 0.52f || h > 155f -> {
                 kind = TerrainKind.CLIFF_ROCK
-                // Bright-soft white-gray alpine granite & warm sunlit lower escarpments (no snow)
+                // Crisp warm sandstone foothills -> clean slate-gray alpine peaks (never washed white)
                 val highStone = TerrainMath.smoothstep(32f, 145f, h)
-                r = TerrainMath.lerp(0.64f, 0.79f, highStone) + tint
-                g = TerrainMath.lerp(0.54f, 0.81f, highStone) + tint
-                b = TerrainMath.lerp(0.45f, 0.84f, highStone) + tint
+                r = TerrainMath.lerp(0.62f, 0.67f, highStone) + tint
+                g = TerrainMath.lerp(0.51f, 0.69f, highStone) + tint
+                b = TerrainMath.lerp(0.39f, 0.73f, highStone) + tint
             }
             h < 2.6f -> {
                 kind = TerrainKind.SHORE_SAND
                 val sandMix = TerrainMath.smoothstep(-0.25f, 2.55f, h)
-                r = TerrainMath.lerp(0.93f, 0.68f, sandMix * 0.42f) + tint
-                g = TerrainMath.lerp(0.86f, 0.80f, sandMix * 0.42f) + tint
-                b = TerrainMath.lerp(0.66f, 0.46f, sandMix * 0.42f) + tint
-            }
-            roadWeight > 0.52f -> {
-                kind = TerrainKind.DIRT_ROAD
-                r = TerrainMath.lerp(0.56f, 0.79f, roadWeight) + tint
-                g = TerrainMath.lerp(0.75f, 0.66f, roadWeight) + tint
-                b = TerrainMath.lerp(0.36f, 0.46f, roadWeight) + tint
+                r = TerrainMath.lerp(0.94f, 0.48f, sandMix * 0.55f) + tint
+                g = TerrainMath.lerp(0.84f, 0.78f, sandMix * 0.55f) + tint
+                b = TerrainMath.lerp(0.56f, 0.25f, sandMix * 0.55f) + tint
             }
             h > 32f || woodland > 0.58f -> {
-                kind = TerrainKind.WOODLAND_FLOOR
+                kind = if (roadWeight > 0.52f) TerrainKind.DIRT_ROAD else TerrainKind.WOODLAND_FLOOR
                 val mossMix = TerrainMath.smoothstep(24f, 115f, h)
-                r = TerrainMath.lerp(0.44f, 0.39f, mossMix) + tint
-                g = TerrainMath.lerp(0.74f, 0.67f, mossMix) + tint
-                b = TerrainMath.lerp(0.34f, 0.34f, mossMix) + tint
+                r = TerrainMath.lerp(0.28f, 0.23f, mossMix) + tint
+                g = TerrainMath.lerp(0.68f, 0.59f, mossMix) + tint
+                b = TerrainMath.lerp(0.18f, 0.17f, mossMix) + tint
             }
             else -> {
-                kind = TerrainKind.PLAINS_GRASS
+                kind = if (roadWeight > 0.52f) TerrainKind.DIRT_ROAD else TerrainKind.PLAINS_GRASS
                 val meadowVar = TerrainMath.valueNoise2D(x * 0.003, z * 0.003, seed = 887L)
-                r = TerrainMath.lerp(0.58f, 0.48f, meadowVar) + tint
-                g = TerrainMath.lerp(0.83f, 0.75f, meadowVar) + tint
-                b = TerrainMath.lerp(0.35f, 0.31f, meadowVar) + tint
+                r = TerrainMath.lerp(0.40f, 0.30f, meadowVar) + tint
+                g = TerrainMath.lerp(0.79f, 0.70f, meadowVar) + tint
+                b = TerrainMath.lerp(0.19f, 0.17f, meadowVar) + tint
             }
+        }
+
+        // Smooth sunlit limestone-meadow path blend (eliminates harsh muddy brown transitions)
+        if (roadWeight > 0.14f && kind != TerrainKind.OCEAN && kind != TerrainKind.CANYON_SLATE && kind != TerrainKind.CLIFF_ROCK) {
+            val pathBlend = TerrainMath.smoothstep(0.14f, 0.85f, roadWeight) * 0.78f
+            val pathR = 0.78f + tint * 0.6f
+            val pathG = 0.80f + tint * 0.6f
+            val pathB = 0.54f + tint * 0.4f
+            r = TerrainMath.lerp(r, pathR, pathBlend)
+            g = TerrainMath.lerp(g, pathG, pathBlend)
+            b = TerrainMath.lerp(b, pathB, pathBlend)
         }
 
         // Smooth grass-to-cliff transition on moderate hillside slopes
         if (slopeTan in 0.34f..0.52f && kind != TerrainKind.CANYON_SLATE && kind != TerrainKind.OCEAN) {
             val rockBlend = TerrainMath.smoothstep(0.34f, 0.52f, slopeTan)
             val highStone = TerrainMath.smoothstep(32f, 145f, h)
-            val rockR = TerrainMath.lerp(0.64f, 0.78f, highStone)
-            val rockG = TerrainMath.lerp(0.54f, 0.80f, highStone)
-            val rockB = TerrainMath.lerp(0.45f, 0.83f, highStone)
+            val rockR = TerrainMath.lerp(0.58f, 0.64f, highStone)
+            val rockG = TerrainMath.lerp(0.47f, 0.66f, highStone)
+            val rockB = TerrainMath.lerp(0.36f, 0.70f, highStone)
             r = TerrainMath.lerp(r, rockR, rockBlend * 0.82f)
             g = TerrainMath.lerp(g, rockG, rockBlend * 0.82f)
             b = TerrainMath.lerp(b, rockB, rockBlend * 0.82f)
@@ -405,9 +417,9 @@ object WorldGeography {
             slopeTan = slopeTan,
             ambientOcclusion = ao,
             kind = kind,
-            r = r.coerceIn(0.08f, 0.98f),
-            g = g.coerceIn(0.08f, 0.98f),
-            b = b.coerceIn(0.08f, 0.98f),
+            r = r.coerceIn(0.06f, 0.96f),
+            g = g.coerceIn(0.06f, 0.96f),
+            b = b.coerceIn(0.06f, 0.96f),
         )
     }
 }

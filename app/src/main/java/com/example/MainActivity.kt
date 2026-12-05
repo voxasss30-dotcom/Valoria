@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.audio.NatureAudioEngine
 import com.example.render.PlayerController
 import com.example.render.ValoriaGLSurfaceView
 import com.example.ui.AnalogStickHud
@@ -40,6 +41,7 @@ import kotlinx.coroutines.delay
 class MainActivity : ComponentActivity() {
 
     private val playerController = PlayerController()
+    private val audioEngine = NatureAudioEngine(playerController)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,9 +81,18 @@ class MainActivity : ComponentActivity() {
                 DisposableEffect(lifecycleOwner, glSurfaceView) {
                     val observer = LifecycleEventObserver { _, event ->
                         when (event) {
-                            Lifecycle.Event.ON_RESUME -> glSurfaceView.onResume()
-                            Lifecycle.Event.ON_PAUSE -> glSurfaceView.onPause()
-                            Lifecycle.Event.ON_DESTROY -> glSurfaceView.release()
+                            Lifecycle.Event.ON_RESUME -> {
+                                glSurfaceView.onResume()
+                                audioEngine.start()
+                            }
+                            Lifecycle.Event.ON_PAUSE -> {
+                                glSurfaceView.onPause()
+                                audioEngine.pause()
+                            }
+                            Lifecycle.Event.ON_DESTROY -> {
+                                audioEngine.release()
+                                glSurfaceView.release()
+                            }
                             else -> Unit
                         }
                     }

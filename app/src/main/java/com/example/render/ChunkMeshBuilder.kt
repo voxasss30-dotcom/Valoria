@@ -44,7 +44,7 @@ object ChunkMeshBuilder {
             .allocateDirect(WATER_FLOAT_COUNT * 4)
             .order(ByteOrder.nativeOrder())
             .asFloatBuffer(),
-        val props: ArrayList<PropInstance> = ArrayList(560),
+        val props: ArrayList<PropInstance> = ArrayList(128),
         var hasWater: Boolean = false,
         var minY: Float = 0f,
         var maxY: Float = 0f,

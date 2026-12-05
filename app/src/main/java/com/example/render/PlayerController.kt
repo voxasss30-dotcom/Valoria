@@ -39,6 +39,22 @@ class PlayerController {
     var pitchRad: Float = WorldConfig.SPAWN_PITCH_RAD
         private set
 
+    @Volatile
+    var moveSpeedNorm: Float = 0f
+        private set
+
+    @Volatile
+    var moveDirX: Float = 0f
+        private set
+
+    @Volatile
+    var moveDirZ: Float = -1f
+        private set
+
+    @Volatile
+    var walkCycleRad: Float = 0f
+        private set
+
     private var targetYawRad: Float = WorldConfig.SPAWN_YAW_RAD
     private var targetPitchRad: Float = WorldConfig.SPAWN_PITCH_RAD
 
@@ -46,7 +62,7 @@ class PlayerController {
     private val pendingYawMicroRad = AtomicInteger(0)
     private val pendingPitchMicroRad = AtomicInteger(0)
 
-    // Analog stick vector in [-1..1] packed as Long or AtomicReference
+    // Analog stick vector in [-1..1]
     private val analogInput = AtomicReference(AnalogVector(0f, 0f))
 
     data class AnalogVector(val x: Float, val y: Float)
@@ -95,6 +111,7 @@ class PlayerController {
         // 2. Grounded first-person movement from left-bottom analog stick
         val stick = analogInput.get()
         val magSq = stick.x * stick.x + stick.y * stick.y
+        var movedDist = 0.0
         if (magSq > 0.002f) {
             // Camera forward in XZ: (sin(yaw), -cos(yaw)); right: (cos(yaw), sin(yaw))
             val sinY = sin(yawRad.toDouble())
@@ -103,6 +120,9 @@ class PlayerController {
             // stick.y > 0 is forward (up on stick), stick.x > 0 is right strafe
             val dirX = sinY * stick.y + cosY * stick.x
             val dirZ = -cosY * stick.y + sinY * stick.x
+            val dirLen = sqrt(dirX * dirX + dirZ * dirZ).coerceAtLeast(0.001)
+            moveDirX = (dirX / dirLen).toFloat()
+            moveDirZ = (dirZ / dirLen).toFloat()
 
             val stepDist = WorldConfig.WALK_SPEED_MPS * dt
             val currGround = WorldGeography.sampleHeight(worldX, worldZ)
@@ -120,6 +140,8 @@ class PlayerController {
             val moveDist = sqrt((candidateX - worldX) * (candidateX - worldX) + (candidateZ - worldZ) * (candidateZ - worldZ)).toFloat()
             val slopeTan = if (moveDist > 0.001f) (nextGround - currGround) / moveDist else 0f
 
+            val prevX = worldX
+            val prevZ = worldZ
             if (nextGround >= WorldConfig.SHALLOW_WATER_STOP_M && slopeTan <= WorldConfig.HARD_CLIFF_SLOPE_TAN) {
                 // Smooth slope climbing speed attenuation on steep inclines
                 val climbScale = if (slopeTan > WorldConfig.MAX_WALKABLE_SLOPE_TAN) {
@@ -147,6 +169,14 @@ class PlayerController {
                     worldZ = candidateZ
                 }
             }
+            movedDist = sqrt((worldX - prevX) * (worldX - prevX) + (worldZ - prevZ) * (worldZ - prevZ))
+        }
+
+        val instantSpeedNorm = ((movedDist / (WorldConfig.WALK_SPEED_MPS * dt)).toFloat()).coerceIn(0f, 1.2f)
+        val speedAlpha = 1f - exp(-12f * dt)
+        moveSpeedNorm += (instantSpeedNorm - moveSpeedNorm) * speedAlpha
+        if (moveSpeedNorm > 0.04f) {
+            walkCycleRad = (walkCycleRad + moveSpeedNorm * dt * 7.2f) % twoPi
         }
 
         // 3. Smooth vertical ground-clamp so low-poly facet edges never cause vertical snap
