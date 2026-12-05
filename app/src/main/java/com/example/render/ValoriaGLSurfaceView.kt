@@ -27,7 +27,7 @@ class ValoriaGLSurfaceView(
         setEGLConfigChooser(8, 8, 8, 8, 24, 0)
         preserveEGLContextOnPause = true
 
-        renderer = ValoriaRenderer(playerController, onFirstChunksWarmed)
+        renderer = ValoriaRenderer(context.assets, playerController, onFirstChunksWarmed)
         setRenderer(renderer)
         renderMode = RENDERMODE_CONTINUOUSLY
 

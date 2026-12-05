@@ -1,5 +1,7 @@
 package com.example.render
 
+import com.example.world.NaturePlacementEngine
+import com.example.world.PropInstance
 import com.example.world.TerrainMath
 import com.example.world.WorldGeography
 import java.nio.ByteBuffer
@@ -42,6 +44,7 @@ object ChunkMeshBuilder {
             .allocateDirect(WATER_FLOAT_COUNT * 4)
             .order(ByteOrder.nativeOrder())
             .asFloatBuffer(),
+        val props: ArrayList<PropInstance> = ArrayList(560),
         var hasWater: Boolean = false,
         var minY: Float = 0f,
         var maxY: Float = 0f,
@@ -250,5 +253,7 @@ object ChunkMeshBuilder {
         out.hasWater = anySubmerged
         out.minY = minY
         out.maxY = maxY
+
+        NaturePlacementEngine.generatePropsForChunk(key.lod, key.cx, key.cz, chunkSizeM, out.props)
     }
 }

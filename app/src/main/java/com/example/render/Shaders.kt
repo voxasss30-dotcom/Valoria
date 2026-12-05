@@ -4,8 +4,9 @@ import android.opengl.GLES30
 import android.util.Log
 
 /**
- * OpenGL ES 3.0 GLSL shaders for Valoria's low-poly stylized terrain,
- * shallow-to-deep stylized water with shoreline foam, and sunlit sky dome.
+ * OpenGL ES 3.0 GLSL shaders for Valoria's flat-shaded low-poly terrain,
+ * GPU-instanced Nature kit props with volumetric underside/ground AO,
+ * stylized ocean/river water with shoreline foam, and sunlit sky + low-poly clouds.
  */
 object Shaders {
 
@@ -25,7 +26,6 @@ out vec3 vRelPos;
 out vec3 vColor;
 out float vAo;
 out float vDist;
-out float vWorldY;
 
 void main() {
     vec3 relPos = aLocalPos + uChunkOffset;
@@ -33,7 +33,6 @@ void main() {
     vColor = aColor;
     vAo = aAo;
     vDist = length(relPos.xz);
-    vWorldY = aLocalPos.y;
     gl_Position = uViewProj * vec4(relPos, 1.0);
 }
 """
@@ -45,7 +44,6 @@ in vec3 vRelPos;
 in vec3 vColor;
 in float vAo;
 in float vDist;
-in float vWorldY;
 
 uniform vec3 uSunDir;
 uniform vec3 uFogColor;
@@ -55,7 +53,6 @@ uniform float uFogEnd;
 out vec4 fragColor;
 
 void main() {
-    // Screen-space derivatives produce crisp per-triangle flat normals
     vec3 dpdx = dFdx(vRelPos);
     vec3 dpdy = dFdy(vRelPos);
     vec3 faceNormal = normalize(cross(dpdx, dpdy));
@@ -66,15 +63,117 @@ void main() {
     float nDotL = max(dot(faceNormal, uSunDir), 0.0);
     float hemi = clamp(faceNormal.y * 0.5 + 0.5, 0.0, 1.0);
 
-    vec3 skyAmbient = mix(vec3(0.42, 0.49, 0.56), vec3(0.68, 0.80, 0.88), hemi);
-    vec3 sunLight = vec3(1.06, 0.99, 0.88) * (nDotL * 0.68);
-    vec3 bounceLight = vec3(0.22, 0.24, 0.18) * max(-faceNormal.y * 0.35 + 0.25, 0.0);
+    // Bright stylized sunlit top + airy cool-teal shaded faces (never muddy black)
+    vec3 skyShadow = mix(vec3(0.50, 0.62, 0.68), vec3(0.84, 0.92, 0.96), hemi);
+    vec3 sunLight = vec3(1.16, 1.07, 0.90) * (nDotL * 0.66);
+    vec3 rimBounce = vec3(0.16, 0.20, 0.14) * max(-faceNormal.y * 0.35 + 0.32, 0.0);
+    float aoShade = mix(1.0, vAo, 0.72);
 
-    vec3 lit = vColor * (skyAmbient * 0.62 + sunLight + bounceLight) * vAo;
+    vec3 lit = vColor * (skyShadow * 0.68 + sunLight + rimBounce) * aoShade;
+    lit = lit / (lit + vec3(0.28)) * 1.24;
 
-    // Subtle sunlit atmospheric distance haze
     float fogFactor = clamp((vDist - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0);
-    fogFactor = fogFactor * fogFactor * 0.92;
+    fogFactor = fogFactor * fogFactor * 0.94;
+    vec3 finalRgb = mix(lit, uFogColor, fogFactor);
+
+    fragColor = vec4(finalRgb, 1.0);
+}
+"""
+
+    const val PROP_VERT = """#version 300 es
+precision highp float;
+
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aColor;
+layout(location = 2) in float aAo;
+
+// Per-instance attributes (Camera-relative offset + scale, yaw + tint + wind phase)
+layout(location = 3) in vec4 aInstPosScale; // xyz = relPos, w = scale
+layout(location = 4) in vec4 aInstRotTint;  // x = sinYaw, y = cosYaw, z = tint, w = windAmp
+
+uniform mat4 uViewProj;
+uniform float uTime;
+uniform float uPropFadeStart;
+uniform float uPropFadeEnd;
+
+out vec3 vRelPos;
+out vec3 vColor;
+out float vAo;
+out float vDist;
+
+void main() {
+    float baseSc = aInstPosScale.w;
+    float instDist = length(aInstPosScale.xz);
+    float distScale = 1.0 - smoothstep(uPropFadeStart, uPropFadeEnd, instDist);
+    float sc = baseSc * distScale;
+
+    float sY = aInstRotTint.x;
+    float cY = aInstRotTint.y;
+    float tint = aInstRotTint.z;
+    float windAmp = aInstRotTint.w;
+
+    vec3 p = aPos * sc;
+    // Gentle breeze sway anchored solidly at ground root (y <= 0.05 stays fixed)
+    if (windAmp > 0.001 && aPos.y > 0.05) {
+        float swayFactor = clamp((aPos.y - 0.05) * 0.42, 0.0, 1.15);
+        float phase = uTime * 1.85 + aInstPosScale.x * 0.22 + aInstPosScale.z * 0.19;
+        p.x += sin(phase) * windAmp * swayFactor * distScale;
+        p.z += cos(phase * 0.85) * windAmp * 0.65 * swayFactor * distScale;
+    }
+
+    // Rotate around Y axis
+    vec3 rotated = vec3(
+        p.x * cY - p.z * sY,
+        p.y,
+        p.x * sY + p.z * cY
+    );
+
+    vec3 relPos = rotated + aInstPosScale.xyz;
+    vRelPos = relPos;
+    vColor = aColor * vec3(1.0 + tint, 1.0 + tint * 0.6, 1.0 - tint * 0.4);
+    vAo = aAo;
+    vDist = length(relPos.xz);
+    gl_Position = uViewProj * vec4(relPos, 1.0);
+}
+"""
+
+    const val PROP_FRAG = """#version 300 es
+precision highp float;
+
+in vec3 vRelPos;
+in vec3 vColor;
+in float vAo;
+in float vDist;
+
+uniform vec3 uSunDir;
+uniform vec3 uFogColor;
+uniform float uFogStart;
+uniform float uFogEnd;
+
+out vec4 fragColor;
+
+void main() {
+    vec3 dpdx = dFdx(vRelPos);
+    vec3 dpdy = dFdy(vRelPos);
+    vec3 faceNormal = normalize(cross(dpdx, dpdy));
+    if (!gl_FrontFacing) {
+        faceNormal = -faceNormal;
+    }
+
+    float nDotL = max(dot(faceNormal, uSunDir), 0.0);
+    float hemi = clamp(faceNormal.y * 0.5 + 0.5, 0.0, 1.0);
+
+    // Undersides preserve crisp angular low-poly depth while staying bright & vivid
+    vec3 shadowCol = mix(vec3(0.52, 0.64, 0.70), vec3(0.86, 0.93, 0.98), hemi);
+    vec3 sunCol = vec3(1.16, 1.07, 0.90) * (nDotL * 0.68);
+    vec3 groundBounce = vec3(0.18, 0.22, 0.15) * (1.0 - hemi);
+    float aoShade = mix(1.0, vAo, 0.72);
+
+    vec3 lit = vColor * (shadowCol * 0.68 + sunCol + groundBounce) * aoShade;
+    lit = lit / (lit + vec3(0.26)) * 1.22;
+
+    float fogFactor = clamp((vDist - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0);
+    fogFactor = fogFactor * fogFactor * 0.94;
     vec3 finalRgb = mix(lit, uFogColor, fogFactor);
 
     fragColor = vec4(finalRgb, 1.0);
@@ -97,7 +196,6 @@ out float vDist;
 
 void main() {
     vec3 pos = aLocalPos;
-    // Gentle stylized facet ripple scaled down near shoreline
     float rippleMask = clamp(aDepth * 0.45, 0.0, 1.0);
     float wave = sin(pos.x * 0.19 + uTime * 1.45) * 0.11 +
                  cos(pos.z * 0.17 + uTime * 1.15) * 0.10;
@@ -131,25 +229,24 @@ void main() {
         normal = -normal;
     }
 
-    vec3 shallowCol = vec3(0.20, 0.80, 0.75);
-    vec3 deepCol = vec3(0.09, 0.45, 0.64);
+    vec3 shallowCol = vec3(0.22, 0.84, 0.79);
+    vec3 deepCol = vec3(0.11, 0.50, 0.68);
     float depthMix = clamp(vDepth / 5.5, 0.0, 1.0);
     vec3 baseWater = mix(shallowCol, deepCol, depthMix);
 
-    // Crisp stylized shoreline foam band
-    float foam = 1.0 - smoothstep(0.02, 0.58, vDepth);
-    vec3 waterCol = mix(baseWater, vec3(0.93, 0.98, 0.99), foam * 0.88);
+    float foam = 1.0 - smoothstep(0.02, 0.62, vDepth);
+    vec3 waterCol = mix(baseWater, vec3(0.95, 0.99, 1.0), foam * 0.90);
 
     vec3 viewDir = normalize(-vRelPos);
     vec3 halfVec = normalize(uSunDir + viewDir);
-    float spec = pow(max(dot(normal, halfVec), 0.0), 42.0) * 0.45;
-    float diff = max(dot(normal, uSunDir), 0.0) * 0.25 + 0.78;
+    float spec = pow(max(dot(normal, halfVec), 0.0), 42.0) * 0.48;
+    float diff = max(dot(normal, uSunDir), 0.0) * 0.25 + 0.82;
 
     vec3 lit = waterCol * diff + vec3(1.0, 0.97, 0.90) * spec;
-    float alpha = mix(0.62, 0.94, clamp(depthMix + foam * 0.5, 0.0, 1.0));
+    float alpha = mix(0.64, 0.94, clamp(depthMix + foam * 0.5, 0.0, 1.0));
 
     float fogFactor = clamp((vDist - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0);
-    fogFactor = fogFactor * fogFactor * 0.92;
+    fogFactor = fogFactor * fogFactor * 0.94;
     vec3 finalRgb = mix(lit, uFogColor, fogFactor);
 
     fragColor = vec4(finalRgb, mix(alpha, 1.0, fogFactor));
@@ -187,15 +284,15 @@ void main() {
     float elev = clamp(dir.y, -0.2, 1.0);
 
     vec3 zenith = vec3(0.24, 0.64, 0.89);
-    vec3 midSky = vec3(0.46, 0.80, 0.94);
-    vec3 skyCol = mix(uFogColor, midSky, smoothstep(0.0, 0.22, elev));
+    vec3 midSky = vec3(0.49, 0.82, 0.95);
+    vec3 skyCol = mix(uFogColor, midSky, smoothstep(0.0, 0.20, elev));
     skyCol = mix(skyCol, zenith, smoothstep(0.18, 0.85, elev));
 
-    // Soft stylized sun disc & warm halo
     float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-    float halo = pow(sunDot, 10.0) * 0.24;
-    float disc = smoothstep(0.9975, 0.9992, sunDot) * 0.9;
-    skyCol += vec3(1.0, 0.93, 0.72) * (halo + disc);
+    float horizonGlow = pow(sunDot, 4.0) * (1.0 - smoothstep(0.0, 0.45, elev)) * 0.24;
+    float halo = pow(sunDot, 11.0) * 0.26;
+    float disc = smoothstep(0.9975, 0.9992, sunDot) * 0.95;
+    skyCol += vec3(1.0, 0.92, 0.72) * (horizonGlow + halo + disc);
 
     fragColor = vec4(skyCol, 1.0);
 }
