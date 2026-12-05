@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="valoria_splash_bg">#14536E</color>
+    <color name="valoria_sky_top">#4FB6E8</color>
+    <color name="valoria_water_turquoise">#2EC4B6</color>
+    <color name="valoria_meadow_green">#7BC24E</color>
+    <color name="valoria_gold_accent">#E9C46A</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

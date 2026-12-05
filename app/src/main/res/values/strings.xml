@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Valoria</string>
+    <string name="splash_subtitle">Open World Terrain Explorer</string>
+    <string name="analog_stick_description">Analog pergerakan karakter</string>
+</resources>
